@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from .assembler import parse
+from .codec import FORMATS, encode
 
 
 def assembler_parser(commands):
@@ -16,11 +17,17 @@ def assembler_parser(commands):
 
 
 def assemble(args):
-    """Сформировать промежуточное представление."""
+    """Записать машинный код и вывести размер файла."""
     instructions = parse(args.source.read_text(encoding="utf-8-sig"))
+    binary = encode(instructions)
+    args.output.write_bytes(binary)
+    print(f"Размер: {len(binary)} байт")
     if args.test:
-        for opcode, operand in instructions:
-            print(f"A={opcode}, B={operand}")
+        offset = 0
+        for opcode, _ in instructions:
+            end = offset + FORMATS[opcode][1]
+            print(", ".join(f"0x{byte:02X}" for byte in binary[offset:end]))
+            offset = end
 
 
 def main():
