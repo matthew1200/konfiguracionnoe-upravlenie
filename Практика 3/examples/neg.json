@@ -1,0 +1,7 @@
+[
+  {"op": "LOAD", "arg": 19},
+  {"op": "WRITE", "arg": 259},
+  {"op": "LOAD", "arg": 256},
+  {"op": "NEG", "arg": 3},
+  {"op": "WRITE", "arg": 260}
+]

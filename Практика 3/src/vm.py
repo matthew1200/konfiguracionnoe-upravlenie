@@ -8,6 +8,7 @@ from .codec import decode
 LOAD = ISA["LOAD"][0]
 READ = ISA["READ"][0]
 WRITE = ISA["WRITE"][0]
+NEG = ISA["NEG"][0]
 MAX_ADDRESS = (1 << ISA["READ"][1]) - 1
 
 
@@ -25,8 +26,11 @@ def execute(binary):
             accumulator = memory.get(operand, 0)
         elif opcode == WRITE:
             memory[operand] = accumulator
-        else:
-            raise ValueError(f"команда A={opcode} пока не поддерживается")
+        elif opcode == NEG:
+            address = accumulator + operand
+            if not 0 <= address <= MAX_ADDRESS:
+                raise ValueError(f"NEG: адрес {address} вне памяти")
+            accumulator = -memory.get(address, 0)
     return memory
 
 

@@ -31,3 +31,12 @@ class VmTests(unittest.TestCase):
         for binary in (b"\x00", b"\x03", bytes.fromhex("03 00 00 00 80")):
             with self.subTest(binary=binary), self.assertRaises(ValueError):
                 execute(binary)
+
+    def test_neg_uses_accumulator_plus_offset(self):
+        memory = run_example("neg")
+        self.assertEqual((memory[259], memory[260]), (19, -19))
+
+    def test_neg_rejects_out_of_range_address(self):
+        binary = encode([(3, 2147483647), (42, 1)])
+        with self.assertRaisesRegex(ValueError, "вне памяти"):
+            execute(binary)
