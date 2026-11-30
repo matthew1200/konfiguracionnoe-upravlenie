@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .assembler import parse
 from .codec import FORMATS, encode
+from .vm import dump, execute
 
 
 def assembler_parser(commands):
@@ -30,11 +31,28 @@ def assemble(args):
             offset = end
 
 
+def interpreter_parser(commands):
+    """Задать аргументы интерпретатора."""
+    parser = commands.add_parser("run", help="выполнить бинарную программу")
+    parser.add_argument("binary", type=Path)
+    parser.add_argument("dump", type=Path)
+    parser.add_argument("start", type=int, help="первый адрес дампа")
+    parser.add_argument("end", type=int, help="последний адрес дампа")
+    parser.set_defaults(action=run)
+
+
+def run(args):
+    """Выполнить программу и сохранить указанный диапазон памяти."""
+    memory = execute(args.binary.read_bytes())
+    dump(memory, args.dump, args.start, args.end)
+
+
 def main():
     """Выполнить команду и вернуть код завершения."""
     parser = argparse.ArgumentParser(description="УВМ, вариант 20")
     commands = parser.add_subparsers(dest="command", required=True)
     assembler_parser(commands)
+    interpreter_parser(commands)
     args = parser.parse_args()
     try:
         args.action(args)

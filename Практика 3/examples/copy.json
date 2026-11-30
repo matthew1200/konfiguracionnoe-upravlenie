@@ -1,0 +1,14 @@
+[
+  {"op": "LOAD", "arg": 8},
+  {"op": "WRITE", "arg": 256},
+  {"op": "READ", "arg": 256},
+  {"op": "WRITE", "arg": 320},
+  {"op": "LOAD", "arg": 0},
+  {"op": "WRITE", "arg": 257},
+  {"op": "READ", "arg": 257},
+  {"op": "WRITE", "arg": 321},
+  {"op": "LOAD", "arg": 27},
+  {"op": "WRITE", "arg": 258},
+  {"op": "READ", "arg": 258},
+  {"op": "WRITE", "arg": 322}
+]
