@@ -1,0 +1,25 @@
+start: declaration* value
+declaration: NAME "=" value
+
+?value: decimal | string | array | dictionary | expression
+decimal: DECIMAL
+string: STRING
+array: "'(" value* ")"
+dictionary: "{" entry* "}"
+entry: NAME "->" value "."
+
+expression: "$[" OP operand operand "]"  -> binary
+          | "$[" NAME operand "]"        -> unary
+          | "$[" NAME "]"                -> lookup
+?operand: decimal | integer | reference | expression
+integer: INTEGER
+reference: NAME
+
+OP: "+" | "-" | "*" | "/"
+NAME: /[a-zA-Z][_a-zA-Z0-9]*/
+DECIMAL: /\d*\.\d+/
+INTEGER: /\d+/
+STRING: /@"[^"\r\n]*"/
+
+%import common.WS
+%ignore WS
