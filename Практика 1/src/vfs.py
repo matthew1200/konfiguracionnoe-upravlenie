@@ -18,25 +18,34 @@ def validate_node(node):
         raise VFSError("Узел VFS должен быть объектом JSON")
     kind = node.get("type")
     if kind == "dir":
-        children = node.get("children")
-        if not isinstance(children, dict):
-            raise VFSError("У папки должно быть поле children (объект)")
-        for name, child in children.items():
-            if (not isinstance(name, str) or not name or
-                    name in {".", ".."} or "/" in name or "\\" in name):
-                raise VFSError(f"Недопустимое имя элемента: {name!r}")
-            validate_node(child)
-        return
-    if kind == "file":
-        raw = node.get("data")
-        if not isinstance(raw, str):
-            raise VFSError("У файла должно быть поле data (base64)")
-        try:
-            base64.b64decode(raw, validate=True)
-        except (ValueError, binascii.Error) as exc:
-            raise VFSError("Неправильные base64-данные файла") from exc
-        return
-    raise VFSError("Поле type должно быть 'dir' либо 'file'")
+        validate_directory(node)
+    elif kind == "file":
+        validate_file(node)
+    else:
+        raise VFSError("Поле type должно быть 'dir' либо 'file'")
+
+
+def validate_directory(node):
+    """Проверить дочерние элементы каталога."""
+    children = node.get("children")
+    if not isinstance(children, dict):
+        raise VFSError("У папки должно быть поле children (объект)")
+    for name, child in children.items():
+        if (not isinstance(name, str) or not name or
+                name in {".", ".."} or "/" in name or "\\" in name):
+            raise VFSError(f"Недопустимое имя элемента: {name!r}")
+        validate_node(child)
+
+
+def validate_file(node):
+    """Проверить содержимое файла в base64."""
+    raw = node.get("data")
+    if not isinstance(raw, str):
+        raise VFSError("У файла должно быть поле data (base64)")
+    try:
+        base64.b64decode(raw, validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise VFSError("Неправильные base64-данные файла") from exc
 
 
 class VFS:
@@ -116,19 +125,29 @@ class VFS:
         source_node = self.node(src_addr)
         if source_node["type"] == "dir" and not recursive:
             raise VFSError("Для копирования каталога используйте cp -r")
-        try:
-            destination_node = self.node(dest_addr)
-        except VFSError:
-            destination_node = None
-        if destination_node and destination_node["type"] == "dir":
-            dest_addr = posixpath.join(
-                dest_addr, posixpath.basename(src_addr),
-            )
+        dest_addr = self.copy_destination(src_addr, dest_addr)
         if dest_addr == src_addr:
             raise VFSError("Нельзя скопировать файл в самого себя")
         if (source_node["type"] == "dir" and
                 dest_addr.startswith(src_addr + "/")):
             raise VFSError("Нельзя копировать каталог внутрь самого себя")
+        self.insert_copy(source_node, dest_addr)
+        return dest_addr
+
+    def copy_destination(self, src_addr, dest_addr):
+        """Выбрать адрес копии с учётом существующего каталога."""
+        try:
+            destination_node = self.node(dest_addr)
+        except VFSError:
+            destination_node = None
+        if destination_node and destination_node["type"] == "dir":
+            return posixpath.join(
+                dest_addr, posixpath.basename(src_addr),
+            )
+        return dest_addr
+
+    def insert_copy(self, source_node, dest_addr):
+        """Записать копию в каталог с проверкой конфликтов."""
         parent_path = posixpath.dirname(dest_addr)
         parent_node = self.node(parent_path)
         if parent_node["type"] != "dir":
@@ -140,4 +159,3 @@ class VFS:
         ):
             raise VFSError(f"Место назначения уже существует: {dest_addr}")
         parent_node["children"][name] = copy.deepcopy(source_node)
-        return dest_addr

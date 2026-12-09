@@ -10,6 +10,8 @@ from pathlib import Path
 from .vfs import VFS, VFSError
 
 
+CP_ARGUMENT_COUNT = 2
+
 class ShellError(Exception):
     """Ошибка разбора либо исполнения команды."""
 
@@ -138,7 +140,7 @@ class Shell:
         if args and args[0] == "-r":
             recursive = True
             args = args[1:]
-        if len(args) != 2:
+        if len(args) != CP_ARGUMENT_COUNT:
             raise ShellError("cp: формат cp [-r] ИСТОЧНИК НАЗНАЧЕНИЕ")
         self.vfs.copy(args[0], args[1], self.cwd, recursive=recursive)
         return Result()
